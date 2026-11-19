@@ -161,7 +161,7 @@
     border-top:3px solid var(--gold)}
   header{overflow:hidden}
   header::after{content:"";display:block;height:6px;background:repeating-linear-gradient(90deg,var(--gold) 0 14px,#1E4D2B 14px 18px);margin:0 -20px}
-  html,body{overflow-x:hidden;max-width:100%}
+  html,body{overflow-x:hidden;overflow-x:clip;max-width:100%}  /* clip keeps sideways scroll off without breaking sticky bars */
   .swp>.swi{min-width:0} .swp>.swi>.itembody{min-width:0} .name{overflow-wrap:anywhere}
   .cele{justify-content:center;font-size:14px;text-shadow:0 1px 0 rgba(0,0,0,.6);letter-spacing:.14em}
   h1{font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:32px;letter-spacing:0;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 12px rgba(255,255,255,.25)}
@@ -450,6 +450,15 @@
   @keyframes ckflash{0%,40%{background:#F6EFD3}100%{background:transparent}}
   /* boy or girl guess */
   .gx h3{margin:0 0 4px}
+  /* baby names: category bar */
+  .nmcats{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 0;background:var(--bg);box-shadow:0 6px 8px -8px rgba(0,0,0,.35)}
+  .nmcats::-webkit-scrollbar{display:none}
+  .nmcat,.nmmore{min-width:0;border:1.5px solid #8E8A45;border-radius:999px;padding:10px 6px;font:700 14px/1 inherit;text-align:center;text-align-last:center;font-family:inherit;cursor:pointer;color:var(--ink);background:linear-gradient(180deg,#fff,#E9ECE3);white-space:nowrap}
+  .nmcat[aria-pressed=true],.nmmore.on{background:linear-gradient(180deg,#5AA36F,#1E4D2B);color:#fff;border-color:#143A1F}
+  .nmmore{appearance:none;-webkit-appearance:none}
+  @media (min-width:560px){ .nmcats{grid-template-columns:repeat(5,1fr)} }
+  .nmmore option{color:#1E2A1F;background:#fff}
+  .nmsec[hidden]{display:none!important}
   /* family & friends page */
   .famjump{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 0;padding:14px 16px;border:1px solid #8E8A45;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit;color:#fff;
     background:linear-gradient(180deg,#5AA36F 0%,#3E8A52 50%,#2B6B3C 51%,#1E4D2B 100%);box-shadow:0 2px 5px rgba(0,0,0,.25)}
@@ -549,7 +558,7 @@
     <button type="button"><span class="em">🙈</span><h2>Hidden items</h2><span class="n"></span><span class="car">▶</span></button>
     <ul id="hiddenList"></ul>
   </section>
-  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v57 — Leslie edition</span></p>
+  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v58 — Leslie edition</span></p>
 </div>
 
 <div id="pane-nursery" class="pane">
@@ -649,36 +658,23 @@
 
 <div id="pane-names" class="pane">
   <div class="nur">
-    <button class="famjump" id="famJump" type="button"><span class="fi">👨‍👩‍👧</span><span><b>Family &amp; Friends</b><span class="fs" id="famJumpSub">See who voted boy or girl and which names everyone likes</span></span><span class="arr">›</span></button>
-    <div id="famView" style="display:none">
-      <button class="famback" id="famBack" type="button">‹ Back to Baby Names</button>
-      <div class="tool">
-        <h3 style="margin:0 0 4px">👨‍👩‍👧 Family &amp; Friends</h3>
-        <p class="sub" style="margin:0">Everyone playing along from the invite link, plus you two. Updates live.</p>
-        <div class="famstats"><div><b id="fsPeople">0</b><span>playing</span></div><div><b id="fsBoy">0</b><span>say boy</span></div><div><b id="fsGirl">0</b><span>say girl</span></div><div><b id="fsSug">0</b><span>suggested</span></div></div>
-      </div>
-      <div class="tool gx">
-        <h3>Boy or girl? 💙💗</h3>
-        <div id="fgTally"></div>
-      </div>
-      <div class="tool">
-        <h3 style="margin:0 0 4px">🙋 Who's playing</h3>
-        <p class="sub" style="margin:0 0 6px">Tap a person to see the names they liked.</p>
-        <div id="fpList"></div>
-      </div>
-      <div class="tool">
-        <h3 style="margin:0 0 4px">🏆 Most popular names</h3>
-        <div class="sub" id="fbStat" style="margin-bottom:6px"></div>
-        <div id="fbList"></div>
-      </div>
-      <div class="tool sugbox">
-        <h3 style="margin:0 0 4px">💡 Suggested names <span class="sub" id="fsgCount" style="font-size:14px;font-weight:400"></span></h3>
-        <p class="sub" style="margin:0 0 8px">Names family &amp; friends added, and who suggested them.</p>
-        <div id="fsgList"></div>
-      </div>
-      <button class="famback" id="famBack2" type="button">‹ Back to Baby Names</button>
+    <div class="nmcats" id="nmCats" role="tablist" aria-label="Baby names sections">
+      <button class="nmcat" type="button" data-sec="votes" aria-pressed="true">🙋 Who voted</button>
+      <button class="nmcat" type="button" data-sec="board" aria-pressed="false">🏆 Leaderboard</button>
+      <button class="nmcat" type="button" data-sec="swipe" aria-pressed="false">🔥 Swipe</button>
+      <button class="nmcat" type="button" data-sec="list" aria-pressed="false">📋 Shortlist</button>
+      <select class="nmmore" id="nmMore" aria-label="More sections">
+        <option value="">More ▾</option>
+        <option value="sug">💡 Suggested names</option>
+        <option value="invite">🎉 Invite family &amp; friends</option>
+        <option value="edit">✏️ Edit swipes</option>
+      </select>
     </div>
-    <div id="namesMain">
+
+    <div class="nmsec" data-sec="votes">
+      <div class="tool">
+        <div class="famstats" style="margin-top:0"><div><b id="fsPeople">0</b><span>playing</span></div><div><b id="fsSwipes">0</b><span>swipes</span></div><div><b id="fsBoy">0</b><span>say boy</span></div><div><b id="fsGirl">0</b><span>say girl</span></div></div>
+      </div>
     <div class="tool gx" id="guessCard">
       <h3>Boy or girl? 💙💗</h3>
       <p class="sub" style="margin:0 0 4px">Family &amp; friends guess on the invite page — you two can guess here too. Everyone sees the live tally.</p>
@@ -686,35 +682,28 @@
       <div class="gxrow"><span class="gxwho"><img src="/ball.svg" alt="">Terel</span><button class="gbtn boy" type="button" data-who="anthony" data-g="boy" aria-pressed="false">💙 Boy</button><button class="gbtn girl" type="button" data-who="anthony" data-g="girl" aria-pressed="false">💗 Girl</button></div>
       <div id="gTally"></div>
     </div>
-    <div class="tool invite">
-      <h3 style="margin:0 0 4px">🎉 Invite family &amp; friends</h3>
-      <p class="sub" style="margin:0 0 10px">Send a link so family &amp; friends can swipe names, suggest their own, and see a Family &amp; Friends leaderboard. They only see the name game: the same deck you swipe, plus a live leaderboard with your and Leslie's likes and matches (never your passes). They never see your checklist, gifts, notes, or household code.</p>
-      <div id="invLink" class="invlink" style="display:none"></div>
-      <div class="acts">
-        <button class="opt" id="invGet" type="button">Get invite link</button>
-        <button class="opt" id="invShare" type="button" style="display:none">📤 Share</button>
-        <button class="opt" id="invCopy" type="button" style="display:none">Copy</button>
-        <button class="opt" id="invNew" type="button" style="display:none">New link</button>
-        <button class="opt" id="invOff" type="button" style="display:none">Turn off</button>
+      <div class="tool">
+        <h3 style="margin:0 0 4px">🙋 Who voted</h3>
+        <p class="sub" style="margin:0 0 6px">Most swipes first. Tap a person to see the names they liked.</p>
+        <div id="fpList"></div>
       </div>
-    <div class="tool sugbox">
-      <h3 style="margin:0 0 4px">💡 Suggested names <span class="sub" id="sgCount" style="font-size:14px;font-weight:400"></span></h3>
-      <p class="sub" style="margin:0 0 8px">Names family &amp; friends added to the deck, and who suggested them.</p>
-      <div id="sgList"></div>
     </div>
-    </div>
-    <div class="tool">
-      <h3 style="margin:0 0 4px">Baby names</h3>
-      <p class="sub" style="margin:0 0 6px">Add names yourselves, swipe through a curated deck, or see how it's going. Both of you liking the same name is a match — lands on the shortlist automatically.</p>
-      <div class="acts"><button class="opt nmtab" data-v="list" type="button" aria-pressed="true">📋 Shortlist</button><button class="opt nmtab" data-v="swipe" type="button" aria-pressed="false">🔥 Swipe &amp; Match</button><button class="opt nmtab" data-v="leaderboard" type="button" aria-pressed="false">🏆 Leaderboard</button><button class="opt nmtab" data-v="edit" type="button" aria-pressed="false">✏️ Edit</button></div>
 
-      <div id="namesShortlistView" style="margin-top:12px">
-        <div class="nameadd"><input id="nmIn" placeholder="Add a name" maxlength="40"><button class="opt" id="nmAdd" type="button">Add</button></div>
-        <div class="acts" style="margin-top:10px"><button class="opt" id="nmSort" type="button" data-mode="top">Sort: Top rated</button><button class="opt" id="nmBoth" type="button" aria-pressed="false">💚💛 Both hearts only</button></div>
-        <div class="names" id="names"></div>
+    <div class="nmsec" data-sec="board" hidden>
+      <div class="tool">
+        <h3 style="margin:0 0 4px">🏆 Leaderboard</h3>
+      <div id="namesLeaderboardView">
+        <div class="sub" id="nbStat" style="margin-bottom:6px"></div>
+        <div id="nbList"></div>
       </div>
+      </div>
+    </div>
 
-      <div id="namesSwipeView" style="display:none;margin-top:12px">
+    <div class="nmsec" data-sec="swipe" hidden>
+      <div class="tool">
+        <h3 style="margin:0 0 4px">🔥 Swipe &amp; match</h3>
+        <p class="sub" style="margin:0 0 6px">When you both like the same name it's a match, and it goes on the shortlist automatically.</p>
+      <div id="namesSwipeView">
         <div class="swq">Who's swiping?</div>
         <div class="opts" id="swProfileChips">
           <button class="opt swprofile" type="button" data-p="leslie"><img src="/badge.png" alt="">Leslie</button>
@@ -749,7 +738,48 @@
         <div id="guestPicksList"></div>
       </div>
 
-      <div id="namesEditView" style="display:none;margin-top:12px">
+      </div>
+    </div>
+
+    <div class="nmsec" data-sec="list" hidden>
+      <div class="tool">
+        <h3 style="margin:0 0 4px">📋 Shortlist</h3>
+      <div id="namesShortlistView">
+        <div class="nameadd"><input id="nmIn" placeholder="Add a name" maxlength="40"><button class="opt" id="nmAdd" type="button">Add</button></div>
+        <div class="acts" style="margin-top:10px"><button class="opt" id="nmSort" type="button" data-mode="top">Sort: Top rated</button><button class="opt" id="nmBoth" type="button" aria-pressed="false">💚💛 Both hearts only</button></div>
+        <div class="names" id="names"></div>
+      </div>
+
+      </div>
+    </div>
+
+    <div class="nmsec" data-sec="sug" hidden>
+      <div class="tool sugbox">
+      <h3 style="margin:0 0 4px">💡 Suggested names <span class="sub" id="sgCount" style="font-size:14px;font-weight:400"></span></h3>
+      <p class="sub" style="margin:0 0 8px">Names family &amp; friends added to the deck, and who suggested them.</p>
+      <div id="sgList"></div>
+      </div>
+    </div>
+
+    <div class="nmsec" data-sec="invite" hidden>
+      <div class="tool invite">
+      <h3 style="margin:0 0 4px">🎉 Invite family &amp; friends</h3>
+      <p class="sub" style="margin:0 0 10px">Send a link so family &amp; friends can swipe names, suggest their own, and see a Family &amp; Friends leaderboard. They only see the name game: the same deck you swipe, plus a live leaderboard with your and Leslie's likes and matches (never your passes). They never see your checklist, gifts, notes, or household code.</p>
+      <div id="invLink" class="invlink" style="display:none"></div>
+      <div class="acts">
+        <button class="opt" id="invGet" type="button">Get invite link</button>
+        <button class="opt" id="invShare" type="button" style="display:none">📤 Share</button>
+        <button class="opt" id="invCopy" type="button" style="display:none">Copy</button>
+        <button class="opt" id="invNew" type="button" style="display:none">New link</button>
+        <button class="opt" id="invOff" type="button" style="display:none">Turn off</button>
+      </div>
+      </div>
+    </div>
+
+    <div class="nmsec" data-sec="edit" hidden>
+      <div class="tool">
+        <h3 style="margin:0 0 4px">✏️ Edit swipes</h3>
+      <div id="namesEditView">
         <div class="swq">Whose swipes?</div>
         <div class="opts" id="edPeople"></div>
         <div class="opts" id="edFilter" style="margin-top:10px"></div>
@@ -759,11 +789,7 @@
         <div class="syncchk" id="syncChk"></div>
       </div>
 
-      <div id="namesLeaderboardView" style="display:none;margin-top:12px">
-        <div class="sub" id="nbStat" style="margin-bottom:6px"></div>
-        <div id="nbList"></div>
       </div>
-    </div>
     </div>
   </div>
 </div>
@@ -1655,18 +1681,20 @@ document.getElementById("nmAdd").onclick=()=>{ const i=document.getElementById("
 document.getElementById("nmIn").onkeydown=e=>{ if(e.key==="Enter") document.getElementById("nmAdd").click(); };
 document.getElementById("nmSort").onclick=e=>{ nmSortMode=nmSortMode==="top"?"az":"top"; e.currentTarget.textContent="Sort: "+(nmSortMode==="top"?"Top rated":"A–Z"); namesRender(); };
 document.getElementById("nmBoth").onclick=e=>{ nmBothOnly=!nmBothOnly; e.currentTarget.setAttribute("aria-pressed",nmBothOnly); namesRender(); };
-document.querySelectorAll(".nmtab").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll(".nmtab").forEach(x=>x.setAttribute("aria-pressed",x===b));
-  const v=b.dataset.v;
-  document.getElementById("namesShortlistView").style.display=v==="list"?"":"none";
-  document.getElementById("namesSwipeView").style.display=v==="swipe"?"":"none";
-  document.getElementById("namesLeaderboardView").style.display=v==="leaderboard"?"":"none";
-  document.getElementById("namesEditView").style.display=v==="edit"?"":"none";
-
-  if(v==="edit") editRender();
-  if(v==="swipe") swRenderCard();
-  if(v==="leaderboard"||v==="edit") namesResultsRender();
-});
+/* ---- Baby Names: tap a category to see just that section ---- */
+let nmSec="votes";
+function showSec(sec){ if(!document.querySelector(`.nmsec[data-sec="${sec}"]`)) sec="votes"; nmSec=sec;
+  document.querySelectorAll(".nmsec").forEach(x=>x.hidden=x.dataset.sec!==sec);
+  document.querySelectorAll(".nmcat").forEach(x=>x.setAttribute("aria-pressed",x.dataset.sec===sec));
+  const more=document.getElementById("nmMore"), inMore=[...more.options].some(o=>o.value===sec&&o.value);
+  more.value=inMore?sec:""; more.classList.toggle("on",inMore); more.options[0].textContent=inMore?"More ▾":"More ▾";
+  if(sec==="edit") editRender();
+  if(sec==="swipe") swRenderCard();
+  if(sec==="votes"||sec==="board"||sec==="edit"||sec==="sug") namesResultsRender();
+  const bar=document.getElementById("nmCats"), top=bar.getBoundingClientRect().top+scrollY-4; if(scrollY>top) scrollTo({top});
+}
+document.querySelectorAll(".nmcat").forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
+document.getElementById("nmMore").onchange=e=>{ if(e.target.value) showSec(e.target.value); };
 
 /* ================= baby-name swiper (profiles: leslie / anthony / guest) ================= */
 const SW_LABEL={b:"Boy",g:"Girl",n:"Neutral"};
@@ -1877,7 +1905,7 @@ document.getElementById("invNew").onclick=async()=>{ if(!confirm("Make a new inv
 document.getElementById("invOff").onclick=async()=>{ if(!confirm("Turn off the invite link? Guests won't be able to swipe until you make a new one. Their swipes so far are kept.")) return; if(await invCall("off")) toast("Invite link turned off"); };
 
 /* ================= Leaderboard: popular names + how many people like them ================= */
-function boardRender(){ boardRenderInto("nbStat","nbList"); boardRenderInto("fbStat","fbList"); }
+function boardRender(){ boardRenderInto("nbStat","nbList"); }
 function boardRenderInto(statId,listId){
   const sw=S.meta.swipes||{}, tally={};
   for(const [k,e] of Object.entries(sw)){ if(k.startsWith("_")) continue;
@@ -1893,7 +1921,7 @@ function boardRenderInto(statId,listId){
     r.onclick=()=>{ const w=r.querySelector(".whol"); w.style.display=w.style.display==="none"?"":"none"; };
     box.appendChild(r); });
 }
-function suggestionsRender(){ suggestionsRenderInto("sgList","sgCount"); suggestionsRenderInto("fsgList","fsgCount"); }
+function suggestionsRender(){ suggestionsRenderInto("sgList","sgCount"); }
 function suggestionsRenderInto(boxId,countId){
   const box=document.getElementById(boxId); if(!box) return;
   const sug=(S.meta.customNames||[]).slice().sort((a,b)=>(b.at||0)-(a.at||0)), sw=S.meta.swipes||{};
@@ -1929,22 +1957,16 @@ function famRender(){ const sw=S.meta.swipes||{}, gs=S.meta.guesses||{}, reg=S.m
   const active=people.filter(p=>p.swiped||p.guess);
   const boys=Object.values(gs).filter(v=>v==="boy").length, girls=Object.values(gs).filter(v=>v==="girl").length, sug=(S.meta.customNames||[]).length;
   const set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
-  set("fsPeople",active.length); set("fsBoy",boys); set("fsGirl",girls); set("fsSug",sug);
-  set("famJumpSub",active.length?`${active.length} playing · ${boys} say boy · ${girls} say girl — tap to see who voted`:"See who voted boy or girl and which names everyone likes");
+  set("fsPeople",active.length); set("fsSwipes",people.reduce((t,p)=>t+p.swiped,0).toLocaleString()); set("fsBoy",boys); set("fsGirl",girls);
   const box=document.getElementById("fpList"); if(!box) return; box.innerHTML="";
-  const isParent=k=>k==="leslie"||k==="anthony";
-  people.sort((a,b)=>isParent(b.k)-isParent(a.k)||b.likes.length-a.likes.length||a.name.localeCompare(b.name)).forEach(p=>{
+  people.sort((a,b)=>b.swiped-a.swiped||b.likes.length-a.likes.length||a.name.localeCompare(b.name)).forEach(p=>{
     const r=document.createElement("div"); r.className="gp-row"; r.style.cursor="pointer";
     const pill=p.guess?`<span class="gpill ${p.guess}">${p.guess==="boy"?"💙 Boy":"💗 Girl"}</span>`:"";
-    const sub=p.swiped?`${p.likes.length} liked`:(p.guess?"Guessed only":"Not yet");
-    r.innerHTML=`<div class="swi"><span class="n">${esc(p.name)}${pill}</span><span class="cnt">${sub}</span></div><div class="whol" style="display:none">${p.likes.length?esc(p.likes.map(nameDisplay).join(", ")):"No liked names yet"}</div>`;
+    const sub=p.swiped?`<b>${p.swiped.toLocaleString()}</b> swiped · <b>${p.likes.length}</b> liked`:(p.guess?"Guessed only":"Not yet");
+    r.innerHTML=`<div class="swi"><span class="n">${esc(p.name)}${pill}</span><span class="cnt" style="white-space:nowrap">${sub}</span></div><div class="whol" style="display:none">${p.likes.length?esc(p.likes.map(nameDisplay).join(", ")):"No liked names yet"}</div>`;
     r.onclick=()=>{ const w=r.querySelector(".whol"); w.style.display=w.style.display==="none"?"":"none"; };
     box.appendChild(r); });
 }
-function famShow(on){ document.getElementById("famView").style.display=on?"":"none"; document.getElementById("namesMain").style.display=on?"none":""; document.getElementById("famJump").style.display=on?"none":"";
-  if(on) famRender(); const pane=document.getElementById("pane-names"); window.scrollTo({top:Math.max(0,pane.getBoundingClientRect().top+window.scrollY-70)}); }
-document.getElementById("famJump").onclick=()=>famShow(true);
-document.getElementById("famBack").onclick=document.getElementById("famBack2").onclick=()=>famShow(false);
 function namesResultsRender(){ famRender(); guessRender(); ensureMatchesOnShortlist(); syncCheckRender(); editRender(); boardRender(); suggestionsRender(); }
 /* ---- fun & celebratory swipe feedback: sound, haptics, bursts, streaks ---- */
 let swStreak=0, swAudioCtx=null, swBusy=false;
@@ -2101,10 +2123,10 @@ document.getElementById("partyBtn").onclick=()=>window.party&&window.party();
 const _upd=update; update=function(){ const before=[...document.querySelectorAll('section[data-done="1"]')].length; _upd(); const after=[...document.querySelectorAll('section[data-done="1"]')].length; if(after>before&&window.party) window.party("confetti"); };
 if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").then(r=>{ try{ r.update(); }catch{} }).catch(()=>{});
 // keep your place across an automatic update: same tab, same Baby Names view, same scroll spot
-window.__bpBeforeReload=()=>{ const t=(document.querySelector('.tab[aria-selected="true"]')||{}).dataset; const nm=(document.querySelector('.nmtab[aria-pressed="true"]')||{}).dataset;
-  sessionStorage.setItem("bp-resume",JSON.stringify({tab:t&&t.tab,nm:nm&&nm.v,fam:document.getElementById("famView").style.display!=="none",y:scrollY})); };
+window.__bpBeforeReload=()=>{ const t=(document.querySelector('.tab[aria-selected="true"]')||{}).dataset; 
+  sessionStorage.setItem("bp-resume",JSON.stringify({tab:t&&t.tab,sec:nmSec,y:scrollY})); };
 (function(){ let r=null; try{ r=JSON.parse(sessionStorage.getItem("bp-resume")); sessionStorage.removeItem("bp-resume"); }catch{} if(!r) return;
-  try{ if(r.tab) goTab(r.tab); if(r.nm){ const b=document.querySelector(`.nmtab[data-v="${r.nm}"]`); if(b) b.click(); } if(r.fam) famShow(true); setTimeout(()=>scrollTo(0,r.y||0),300); }catch{} })();
+  try{ if(r.tab) goTab(r.tab); if(r.sec) showSec(r.sec); setTimeout(()=>scrollTo(0,r.y||0),300); }catch{} })();
 window.__bpSafeToReload=()=>!Object.keys(pending).length&&!flushing&&!swBusy&&!(document.getElementById("whopop")||{classList:{contains:()=>false}}).classList.contains("show");
 /* ---------- auto-update: when a newer version is live, reload at a safe moment ---------- */
 (function(){ const BUILD="__BUILD__"; if(BUILD.indexOf("__")===0) return;   // not stamped (local copy) — skip
