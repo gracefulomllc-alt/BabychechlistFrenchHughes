@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut">
+<title>Registry Checklist</title>
+<meta name="theme-color" content="#1E4D2B">
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root{ --bg:#F5F7F4; --paper:#FFFFFF; --ink:#1E4D2B; --muted:#5F6F63; --line:#DDE5DE; --gold:#C8C372; --gold-ink:#8A7A1E; --need:#B04D2E; --need-soft:#FBEDE6; --have-soft:#E3EDE5; }
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden;overflow-x:clip}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Trebuchet MS','Lucida Grande',Verdana,Tahoma,sans-serif;line-height:1.45}
+  header{padding:22px 16px 16px;background:linear-gradient(160deg,#1E4D2B 0%,#2A6B3C 70%,#3B7D4A 100%);color:#fff;border-bottom:4px solid var(--gold)}
+  .wrap{max-width:760px;margin:0 auto}
+  .kick{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+  h1{margin:2px 0 4px;font:800 28px/1.15 Georgia,'Times New Roman',serif}
+  header p{margin:0;color:#E9F2EA;font-size:14.5px}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 16px;box-shadow:0 6px 8px -8px rgba(0,0,0,.35)}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tab{border:1.5px solid #8E8A45;border-radius:999px;padding:11px 8px;font:800 15px/1 inherit;font-family:inherit;color:var(--ink);background:linear-gradient(180deg,#fff,#E9ECE3);cursor:pointer}
+  .tab[aria-pressed=true]{background:linear-gradient(180deg,#5AA36F,#1E4D2B);color:#fff;border-color:#143A1F}
+  .tab b{font-family:Georgia,serif}
+  .tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .copy{border:1px solid #8E8A45;border-radius:8px;background:#fff;padding:7px 11px;font:700 13px/1 inherit;font-family:inherit;color:var(--ink);cursor:pointer}
+  main{padding:4px 16px 40px}
+  .cat{background:var(--paper);border:1px solid var(--line);border-radius:12px;margin-top:12px;overflow:hidden}
+  .cat h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px;font:700 17px/1.2 Georgia,serif;border-bottom:1px solid var(--line);background:#FAFBF8}
+  .cat h2 .n{margin-left:auto;font:700 12.5px/1 'Trebuchet MS',sans-serif;color:var(--muted)}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+  li:first-child{border-top:0}
+  .mark{flex:0 0 24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:15px;font-weight:900;margin-top:1px}
+  .need .mark{border:2px solid #C9A99A;background:var(--need-soft);color:var(--need)}
+  .have .mark{background:#2A6B3C;color:#fff}
+  .nm{font-weight:700;font-size:15.5px}
+  .have .nm{color:var(--muted)}
+  .pick{font-size:13px;color:var(--muted);margin-top:2px}
+  .pick b{color:var(--gold-ink);font-weight:700}
+  .empty{background:var(--paper);border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);margin-top:12px}
+  .err{background:#FBEDE6;border:1px solid #E5B9A6;color:#7A2E16;border-radius:12px;padding:14px;margin-top:12px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1E4D2B;color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  @media print{ .bar .tools,.toast{display:none} .bar{position:static;box-shadow:none} .cat{break-inside:avoid} }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="kick">French–Hughes baby · due <span id="due">Feb 2027</span></div>
+  <h1>Registry Checklist</h1>
+  <p>What we still need and what we already have. This page updates itself whenever something gets checked off.</p>
+</div></header>
+<div class="bar"><div class="wrap">
+  <div class="tabs">
+    <button class="tab" type="button" data-v="need" aria-pressed="true">🛒 Still need <b id="cNeed">–</b></button>
+    <button class="tab" type="button" data-v="have" aria-pressed="false">✓ We have <b id="cHave">–</b></button>
+  </div>
+  <div class="tools"><span id="upd">Loading…</span><button class="copy" id="copy" type="button">Copy this list</button></div>
+</div></div>
+<main class="wrap" id="list"></main>
+<div class="toast" id="toast"></div>
+<script src="/catalog.js"></script>
+<script>
+// Items people actually buy or receive. "For you two" and "Hospital bag" are to-dos, so they stay off the registry.
+const REG_SECTIONS=["sleep","feed","diaper","clothes","bath","travel","home"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let H=(new URLSearchParams(location.search).get("h")||"").replace(/[^a-z0-9]/gi,"");
+if(!H){ try{ H=(localStorage.getItem("bp-household")||"").replace(/[^a-z0-9]/gi,""); }catch{} }
+let view="need", S=null, lastOk=0;
+try{ const v=localStorage.getItem("bp-reg-view"); if(v==="have"||v==="need") view=v; }catch{}
+
+function sections(){
+  return DATA.filter(sec=>REG_SECTIONS.includes(sec.id)).map(sec=>{
+    const rows=sec.items.map((it,i)=>({id:`${sec.id}-${i}`,name:it[0],pick:it[3]}));
+    (S.custom||[]).filter(c=>c.sec===sec.id).forEach(c=>rows.push({id:c.id,name:c.name,pick:""}));
+    return {...sec,rows:rows.filter(r=>!(S.hidden||{})[r.id])};
+  });
+}
+const has=id=>!!(S.ticks&&S.ticks[id]&&S.ticks[id].v);
+const goodPick=p=>p&&p!=="—"&&!/^(see|same|buy your|match|ask|from|your)/i.test(p);
+
+function render(){
+  if(!S) return;
+  const secs=sections(); let need=0, have=0;
+  secs.forEach(s=>s.rows.forEach(r=>has(r.id)?have++:need++));
+  $("cNeed").textContent=need; $("cHave").textContent=have;
+  document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===view));
+  const box=$("list"); box.innerHTML="";
+  secs.forEach(sec=>{
+    const rows=sec.rows.filter(r=>view==="have"?has(r.id):!has(r.id)); if(!rows.length) return;
+    const d=document.createElement("section"); d.className="cat";
+    d.innerHTML=`<h2><span>${sec.em}</span>${esc(sec.title.replace(/\s*\(.*\)$/,""))}<span class="n">${rows.length}</span></h2><ul>${rows.map(r=>`<li class="${view}"><span class="mark">${view==="have"?"✓":""}</span><div><div class="nm">${esc(r.name)}</div>${view==="need"&&goodPick(r.pick)?`<div class="pick">Our pick: <b>${esc(r.pick)}</b></div>`:""}</div></li>`).join("")}</ul>`;
+    box.appendChild(d);
+  });
+  if(!box.children.length) box.innerHTML=`<div class="empty">${view==="need"?"🎉 Nothing left to get. We have it all!":"Nothing checked off yet."}</div>`;
+}
+function stamp(){ if(!lastOk) return; const m=Math.round((Date.now()-lastOk)/60000); $("upd").textContent=m<1?"Up to date · just now":`Up to date · ${m} min ago`; }
+async function load(){
+  if(!H){ $("upd").textContent=""; $("list").innerHTML='<div class="err">This link is missing the household code. Open it from the Baby Prep app, or ask Terel for the full link.</div>'; return; }
+  try{
+    const r=await fetch(`/api/state?h=${H}&t=${Date.now()}`,{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
+    const d=await r.json(); S={ticks:d.ticks||{},hidden:d.hidden||{},custom:d.custom||[]};
+    if(d.meta&&/^\d{4}-\d{2}-\d{2}$/.test(d.meta.due||"")) $("due").textContent=new Date(d.meta.due+"T12:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+    lastOk=Date.now(); stamp(); render();
+  }catch(e){ if(!S) $("list").innerHTML='<div class="err">Couldn\'t load the list. Check your connection. It will keep trying.</div>'; $("upd").textContent="Reconnecting…"; }
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ view=b.dataset.v; try{ localStorage.setItem("bp-reg-view",view); }catch{} render(); scrollTo({top:0}); });
+$("copy").onclick=async()=>{ if(!S) return;
+  const lines=[view==="need"?"STILL NEED":"WE HAVE"]; sections().forEach(sec=>{ const rows=sec.rows.filter(r=>view==="have"?has(r.id):!has(r.id)); if(!rows.length) return;
+    lines.push("",sec.title.replace(/\s*\(.*\)$/,"").toUpperCase()); rows.forEach(r=>lines.push(`${view==="have"?"✓":"☐"} ${r.name}${view==="need"&&goodPick(r.pick)?` (our pick: ${r.pick})`:""}`)); });
+  const txt=lines.join("\n");
+  try{ await navigator.clipboard.writeText(txt); toast("Copied. Paste it anywhere."); }catch{ prompt("Copy this list:",txt); } };
+let tt; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),1800); }
+load(); setInterval(load,30000); setInterval(stamp,30000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) load(); });
+</script>
+</body>
+</html>
