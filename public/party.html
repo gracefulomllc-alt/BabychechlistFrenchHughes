@@ -47,6 +47,8 @@
   .burst{position:absolute;bottom:14%;font-size:22px;pointer-events:none;animation:up .85s ease-out forwards;z-index:3}
   @keyframes up{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-170px) scale(1.15);opacity:0}}
   .reg{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 12px;padding:13px 14px;border:1.5px solid #8E8A45;border-radius:10px;background:linear-gradient(180deg,#FFFDF2,#F6EFD3);color:#1E4D2B;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+  .regcard h3{text-align:center;margin:0 0 2px;font-size:21px}
+  .regcard .qr{display:block;width:164px;height:164px;margin:12px auto 0;border-radius:10px;background:#fff;padding:4px;border:1px solid #E5D7E8}
   .reg span{color:#B8973A;font-size:20px;line-height:1}
   .btnrow{display:flex;justify-content:center;gap:14px;margin-top:14px}
   .big{min-width:130px;font-size:17px!important;padding:14px!important;transition:transform .1s}
@@ -130,7 +132,13 @@
       <div class="gbtns"><button class="gbtn boy" data-g="boy" type="button" aria-pressed="false">💙 Boy</button><button class="gbtn girl" data-g="girl" type="button" aria-pressed="false">💗 Girl</button></div>
       <div id="gTally"></div>
     </section>
-    <a class="reg" href="https://my.babylist.com/leslie-french-baby-reg" target="_blank" rel="noopener">🎁 View our baby registry <span>›</span></a>
+    <section class="card regcard" id="regCard">
+      <h3>🎁 Our baby registry</h3>
+      <p class="sub" style="margin:0 0 8px;text-align:center">See what Leslie &amp; Terel still need.</p>
+      <a class="reg" href="https://my.babylist.com/leslie-french-baby-reg" target="_blank" rel="noopener" style="margin:0">🎁 View our baby registry <span>›</span></a>
+      <img class="qr" src="/registry-qr.png" width="164" height="164" alt="QR code for Leslie &amp; Terel's Babylist registry">
+      <p class="sub" style="margin:4px 0 0;text-align:center;font-size:13px">Or scan with another phone's camera to open the registry.</p>
+    </section>
     <div class="tabs">
       <button class="opt" data-t="swipe" aria-pressed="true">🔥 Swipe</button>
       <button class="opt" data-t="suggest" aria-pressed="false">💡 Suggest</button>
