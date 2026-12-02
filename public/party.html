@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E4D2B">
-<title>Help pick the baby's name! 💕</title>
+<title>Name the Baby &amp; Registry Info 💕</title>
 <style>
   :root{--ink:#1E4D2B;--muted:#5F6F63;--gold:#C8C372;--paper:#fff;--line:#DDE5DE}
   *{box-sizing:border-box}
@@ -109,8 +109,8 @@
 <body>
 <header>
   <div class="cele">🎉 You're invited!</div>
-  <h1>Help Leslie &amp; Terel pick a name</h1>
-  <p>Swipe names you love, suggest your own, and see what Leslie, Terel and everyone else is picking — live.</p>
+  <h1>Name the Baby &amp; Registry Info</h1>
+  <p>Help Leslie &amp; Terel pick a name, guess boy or girl, and see our baby registry.</p>
   <div id="cdWrap" class="hidden">
     <div class="cd"><div><b id="cdD">–</b><span>days</span></div><div><b id="cdH">–</b><span>hours</span></div><div><b id="cdM">–</b><span>min</span></div><div><b id="cdS">–</b><span>sec</span></div></div>
     <div class="cdnote" id="cdNote"></div>
@@ -235,7 +235,7 @@ setInterval(tickCd,1000);
 /* ---------- joining ---------- */
 function showJoin(){ $("app").classList.add("hidden"); $("join").classList.remove("hidden");
   const names=[...new Set(Object.values(D.guestNames))].sort((a,b)=>a.localeCompare(b));
-  $("joinPick").innerHTML=`<option value="">Pick your name…</option>${names.map(n=>`<option>${esc(n)}</option>`).join("")}<option value="__new__">➕ I'm new here</option>`;
+  $("joinPick").innerHTML=`<option value="">Pick your name…</option><option value="__new__">➕ I'm new here</option>${names.map(n=>`<option>${esc(n)}</option>`).join("")}`;
   if(!names.length){ $("joinPick").value="__new__"; $("joinPick").classList.add("hidden"); $("joinName").classList.remove("hidden"); }
   else { $("joinPick").classList.remove("hidden"); $("joinName").classList.add("hidden"); } }
 $("joinPick").onchange=e=>{ $("joinName").classList.toggle("hidden",e.target.value!=="__new__"); if(e.target.value==="__new__") $("joinName").focus(); };
