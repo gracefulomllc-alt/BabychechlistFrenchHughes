@@ -24,8 +24,12 @@
   .go{width:100%;padding:14px;font-size:16px;border-radius:10px;margin-top:10px;border:1px solid #143A1F;cursor:pointer;font-weight:800;font-family:inherit}
   .opts{display:flex;gap:8px;flex-wrap:wrap}
   input,select{width:100%;margin-top:8px;border:1px solid #8E8A45;border-radius:8px;padding:11px 12px;font:16px/1.2 inherit;font-family:inherit;background:#fff}
-  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 2px}
-  .tabs .opt{padding:10px 4px;font-size:13px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 2px}
+  .tabs .opt{padding:11px 6px;font-size:15px;line-height:1.15}
+  .tabs .opt small{display:block;font-size:11.5px;font-weight:600;opacity:.85;margin-top:3px}
+  .tip{margin:6px 0 10px;font-size:14px;color:#33473A;line-height:1.4}
+  .gamehead{text-align:center;margin:18px 0 2px;font-size:21px}
+  .filterlabel{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:2px 0 6px}
   .hello{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;margin-bottom:8px}
   .hello a{color:var(--muted)}
   /* swipe card */
@@ -117,11 +121,12 @@
 
   <div id="join" class="card hidden">
     <h2>First, who are you?</h2>
-    <p class="sub" style="margin:0">So everyone can see who picked what.</p>
+    <p class="tip">👉 Pick or type your name, then tap <b>Let's go!</b> to start the name game. Use the same name every time so your picks stay together.</p>
     <select id="joinPick"></select>
     <input id="joinName" placeholder="Type your name" maxlength="30" class="hidden">
     <button class="go" id="joinGo" type="button">Let's go! 💕</button>
-    <a class="reg" href="https://my.babylist.com/leslie-french-baby-reg" target="_blank" rel="noopener">🎁 View our baby registry <span>›</span></a>
+    <p class="tip" style="margin:16px 0 0;text-align:center">Just want the registry? No name needed. Tap here:</p>
+    <a class="reg" href="https://my.babylist.com/leslie-french-baby-reg" target="_blank" rel="noopener" style="margin-top:6px">🎁 View our baby registry <span>›</span></a>
   </div>
 
   <div id="app" class="hidden">
@@ -129,34 +134,40 @@
     <section class="card gx" id="guessCard">
       <h3>Boy or girl? 💙💗</h3>
       <p class="sub" style="margin:0;text-align:center">Leslie &amp; Terel are keeping it a surprise — what's your guess?</p>
+      <p class="tip" style="text-align:center">👉 Tap <b>Boy</b> or <b>Girl</b> to vote. You can change it anytime.</p>
       <div class="gbtns"><button class="gbtn boy" data-g="boy" type="button" aria-pressed="false">💙 Boy</button><button class="gbtn girl" data-g="girl" type="button" aria-pressed="false">💗 Girl</button></div>
       <div id="gTally"></div>
     </section>
     <section class="card regcard" id="regCard">
       <h3>🎁 Our baby registry</h3>
-      <p class="sub" style="margin:0 0 8px;text-align:center">See what Leslie &amp; Terel still need.</p>
+      <p class="tip" style="margin:0 0 8px;text-align:center">👉 Tap the button to see what Leslie &amp; Terel still need.</p>
       <a class="reg" href="https://my.babylist.com/leslie-french-baby-reg" target="_blank" rel="noopener" style="margin:0">🎁 View our baby registry <span>›</span></a>
       <img class="qr" src="/registry-qr.png" width="164" height="164" alt="QR code for Leslie &amp; Terel's Babylist registry">
       <p class="sub" style="margin:4px 0 0;text-align:center;font-size:13px">Or scan with another phone's camera to open the registry.</p>
     </section>
+    <h3 class="gamehead">👶 The baby name game</h3>
+    <p class="tip" style="text-align:center;margin:0 0 8px">👇 Tap a button to switch what you're doing.</p>
     <div class="tabs">
-      <button class="opt" data-t="swipe" aria-pressed="true">🔥 Swipe</button>
-      <button class="opt" data-t="suggest" aria-pressed="false">💡 Suggest</button>
-      <button class="opt" data-t="board" aria-pressed="false">🏆 Board</button>
-      <button class="opt" data-t="mine" aria-pressed="false">💚 Mine</button>
+      <button class="opt" data-t="swipe" aria-pressed="true">🔥 Swipe names<small>Like or pass on names</small></button>
+      <button class="opt" data-t="board" aria-pressed="false">🏆 Leaderboard<small>Which name is winning</small></button>
+      <button class="opt" data-t="suggest" aria-pressed="false">💡 Suggest a name<small>Add your own idea</small></button>
+      <button class="opt" data-t="mine" aria-pressed="false">💚 My picks<small>Names you liked</small></button>
     </div>
 
     <section id="t-swipe" class="card">
+      <h3>🔥 Swipe names</h3>
+      <p class="tip">👉 Tap <b>♥ Like</b> if you love the name, or <b>✕ Pass</b> if you don't. You can also drag the card right (like) or left (pass).</p>
+      <div class="filterlabel">Show me:</div>
       <div class="opts" id="genders"></div>
       <div class="sub" id="prog" style="margin-top:8px"></div>
       <div class="swipewrap" id="wrap"><div class="swcard" id="card"></div></div>
       <div class="btnrow"><button class="big pass" id="passBtn" type="button">✕ Pass</button><button class="big like" id="likeBtn" type="button">♥ Like</button></div>
-      <div class="sub" style="text-align:center;margin-top:10px">Drag the card right to like, left to pass.</div>
+      <div class="sub" style="text-align:center;margin-top:10px">Then tap <b>🏆 Leaderboard</b> above to see which name is winning.</div>
     </section>
 
     <section id="t-suggest" class="card hidden">
       <h3>💡 Suggest a name</h3>
-      <p class="sub" style="margin:0">It goes into everyone's deck — including Leslie &amp; Terel's.</p>
+      <p class="tip">👉 Type a name, tap Girl, Boy or Neutral, then tap <b>Add to the deck</b>. Everyone gets it to swipe on, including Leslie &amp; Terel.</p>
       <input id="sugName" placeholder="Name" maxlength="30">
       <div class="opts" id="sugG" style="margin-top:10px"></div>
       <button class="go" id="sugGo" type="button">Add to the deck</button>
@@ -165,13 +176,15 @@
     </section>
 
     <section id="t-board" class="card hidden">
-      <h3>🏆 Most popular names</h3>
+      <h3>🏆 Leaderboard: which name is winning</h3>
+      <p class="tip">The names everyone likes most, top to bottom. 👉 Tap a name to see who liked it.</p>
       <div class="sub" id="bStat" style="margin-bottom:6px"></div>
       <div id="bList"></div>
     </section>
 
     <section id="t-mine" class="card hidden">
-      <h3>💚 Names you liked</h3>
+      <h3>💚 My picks</h3>
+      <p class="tip">Every name you liked. 👉 Changed your mind? Tap <b>Change my mind</b> and it goes back into your deck.</p>
       <div id="mList"></div>
     </section>
   </div>
