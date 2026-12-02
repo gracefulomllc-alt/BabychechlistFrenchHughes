@@ -526,7 +526,7 @@
   <div class="cksearch">
     <input id="ckSearch" type="search" placeholder="🔍 Search the list, or add something new…" autocomplete="off" maxlength="80">
     <div id="ckResults" style="display:none"></div>
-    <a class="reglink" id="regLink" href="/registry.html">🎁 Registry Checklist: what we have &amp; still need <span>›</span></a>
+    <a class="reglink" id="regLink" href="/registry">🎁 Registry Checklist: what we have &amp; still need <span>›</span></a>
   </div>
   <div class="bar-row">
     <div class="due"><label for="due">Due date</label><input type="date" id="due"><span class="countdown" id="countdown"></span></div>
@@ -561,7 +561,7 @@
     <button type="button"><span class="em">🙈</span><h2>Hidden items</h2><span class="n"></span><span class="car">▶</span></button>
     <ul id="hiddenList"></ul>
   </section>
-  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v59 — Leslie edition</span></p>
+  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v60 — Leslie edition</span></p>
 </div>
 
 <div id="pane-nursery" class="pane">
@@ -1577,7 +1577,7 @@ function showSec(sec){ if(!document.querySelector(`.nmsec[data-sec="${sec}"]`)) 
 }
 document.querySelectorAll(".nmcat").forEach(b=>b.onclick=()=>showSec(b.dataset.sec));
 document.getElementById("nmMore").onchange=e=>{ if(e.target.value==="registry"){ e.target.value=""; location.href=regHref(); return; } if(e.target.value) showSec(e.target.value); };
-function regHref(){ return "/registry.html?h="+encodeURIComponent(H); }
+function regHref(){ return "/registry?h="+encodeURIComponent(H); }   // the direct address — no forwarding step
 document.getElementById("regLink").href=regHref();
 
 /* ================= baby-name swiper (profiles: leslie / anthony / guest) ================= */
