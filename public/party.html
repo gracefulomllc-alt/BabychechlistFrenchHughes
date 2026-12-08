@@ -259,7 +259,7 @@ function buildDeck(){ const m=mine(), fresh=todays(), sug=new Set((D.custom||[])
   const isS=x=>sug.has(x.n.toLowerCase()), isF=x=>fresh.has(x.n.toLowerCase());
   deck=[...sh(pool.filter(isS)),...sh(pool.filter(x=>!isS(x)&&isF(x))),...sh(pool.filter(x=>!isS(x)&&!isF(x)))]; idx=0; renderCard(); }
 function renderCard(){ const c=$("card"); busy=false; c.classList.remove("dragging","like","pass"); c.style.transition=""; c.style.transform=""; c.style.opacity="";
-  if(idx>=deck.length){ c.innerHTML=`<div class="sub">You've swiped every name! 🎉<br>Check the 🏆 Board, or suggest a name.</div>`; $("prog").textContent=""; return; }
+  if(idx>=deck.length){ c.innerHTML=`<div class="sub">You've swiped every name! 🎉<br>New names drop every day, so check back tomorrow.<br>Meanwhile, see the 🏆 Leaderboard or suggest a name.</div>`; $("prog").textContent=""; return; }
   const x=deck[idx], nl=x.n.toLowerCase(), others=likersOf(nl);
   const sug=x.o==="Family pick"?`<div class="pill sug">💡 ${esc(x.m)}</div>`:"", isNew=todays().has(nl)?`<div class="pill new">🆕 Today's drop</div>`:"";
   c.innerHTML=`${sug}${isNew}<div class="swname">${esc(x.n)}</div><div class="tag ${x.g}">${GLABEL[x.g]||""}</div>${x.o!=="Family pick"?`<div class="meta">${esc((x.m||"").charAt(0).toUpperCase()+(x.m||"").slice(1))}${x.o?" · "+esc(x.o):""}</div>`:""}${others.length?`<div class="social">💚 Liked by ${esc(others.slice(0,2).join(", "))}${others.length>2?` +${others.length-2}`:""}</div>`:""}`;
@@ -353,8 +353,25 @@ async function boot(){
   if(!P){ $("err").textContent="This invite link is missing its code — ask Leslie or Terel to send it again."; $("err").classList.remove("hidden"); return; }
   try{ absorb(await api("GET")); }catch(e){ $("err").textContent=e.message; $("err").classList.remove("hidden"); return; }
   if(ME){ try{ absorb(await api("GET")); }catch{} startApp(); } else showJoin();
+  dailyDrop();
 }
-setInterval(async()=>{ if(!ME||document.hidden||Object.keys(queue).length) return; try{ absorb(await api("GET")); renderAll(); }catch{} },15000);
+/* ---------- daily drop: 60 new names a day, fetched by whoever opens the app or this page first ---------- */
+let dropBusy=false;
+async function dailyDrop(){ if(dropBusy) return; dropBusy=true;
+  try{ const r=await fetch(`/api/daily-names?p=${P}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({exclude:(window.NAMEBANK||[]).map(x=>x.n)})});
+    if(!r.ok) return; const d=await r.json(); if(!d.added) return;
+    const before=nameSet(); absorb(await api("GET")); appendFresh(before);
+  }catch{} finally{ dropBusy=false; } }
+const nameSet=()=>new Set(allNames().map(x=>x.n.toLowerCase()));
+// add names that arrived since `before` to the end of the deck, without reshuffling the card you're on
+function appendFresh(before){ if(!ME) return; const m=mine(), inDeck=new Set(deck.map(x=>x.n.toLowerCase()));
+  const add=allNames().filter(x=>!before.has(x.n.toLowerCase())&&!inDeck.has(x.n.toLowerCase())&&genders.has(x.g)&&!(x.n.toLowerCase() in m)); if(!add.length) return;
+  const wasDone=idx>=deck.length; deck.push(...add); if(wasDone) renderCard(); else $("prog").textContent=`${idx+1} of ${deck.length}`;
+  toast(`🆕 ${add.length} new names just dropped!`); }
+// a new day brings new names, even if the page stays open overnight
+let dropDay=new Date().toLocaleDateString("en-CA",{timeZone:"America/Denver"});
+setInterval(()=>{ const d=new Date().toLocaleDateString("en-CA",{timeZone:"America/Denver"}); if(d!==dropDay){ dropDay=d; dailyDrop(); } },10*60*1000);
+setInterval(async()=>{ if(!ME||document.hidden||Object.keys(queue).length) return; try{ const before=nameSet(); absorb(await api("GET")); renderAll(); appendFresh(before); }catch{} },15000);
 addEventListener("pagehide",()=>{ if(Object.keys(queue).length) navigator.sendBeacon&&navigator.sendBeacon(`/api/party-state?p=${P}`,new Blob([JSON.stringify({guest:ME,swipeSet:Object.fromEntries(Object.entries(queue).map(([k,v])=>[display(k),v]))})],{type:"application/json"})); });
 window.__bpBeforeReload=()=>{ const t=(document.querySelector('.tabs .opt[aria-pressed="true"]')||{}).dataset; sessionStorage.setItem("bp-resume",JSON.stringify({t:t&&t.t,y:scrollY,sug:$("sugName").value})); };
 window.__bpResume=()=>{ let r=null; try{ r=JSON.parse(sessionStorage.getItem("bp-resume")); sessionStorage.removeItem("bp-resume"); }catch{} if(!r) return;

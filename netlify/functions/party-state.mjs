@@ -15,9 +15,16 @@ async function snapshot(st, h) {
   const legacyNames = Object.fromEntries(Object.entries((doc.meta && doc.meta.guestNames) || {}).filter(([k, v]) => k.startsWith("guest:") && GUEST_RE.test(String(v))));
   const guestNames = Object.assign(legacyNames, await readGuestNames(st, h));
   const custom = await readCustomNames(st, h);
+  // Every daily batch, not just the latest few, so family never runs out early. A merged copy is kept so each
+  // refresh only reads batches it hasn't seen yet.
   const { blobs } = await st.list({ prefix: `${h}/daily/` });
-  const keys = blobs.map((b) => b.key).sort().slice(-30);
-  const daily = await Promise.all(keys.map(async (k) => ({ date: k.split("/")[2], names: (await st.get(k, { type: "json" })) || [] })));
+  const keys = blobs.map((b) => b.key).sort().slice(-150);
+  const cache = (await st.get(`${h}/daily-merged`, { type: "json" })) || { keys: [], daily: [] };
+  const have = new Map(cache.keys.map((k, i) => [k, cache.daily[i]]));
+  const missing = keys.filter((k) => !have.has(k));
+  await Promise.all(missing.map(async (k) => have.set(k, { date: k.split("/")[2], names: (await st.get(k, { type: "json" })) || [] })));
+  const daily = keys.map((k) => have.get(k));
+  if (missing.length || keys.length !== cache.keys.length) await st.setJSON(`${h}/daily-merged`, { keys, daily });
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Denver" });
   const due = doc.meta && /^\d{4}-\d{2}-\d{2}$/.test(doc.meta.due || "") ? doc.meta.due : null;   // only the date, nothing else from the household
   const guesses = await readGuesses(st, h);
