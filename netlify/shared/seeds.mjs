@@ -1,0 +1,18 @@
+// One-time records added on Terel's behalf (for people who told him in person instead of using the invite link).
+// Each runs once per household, the first time anyone opens the app or the invite page after it ships.
+import { writeGuess, writeGuestName } from "./swipes.mjs";
+
+const SEEDS = [
+  { id: "2026-12-14-dr-segaline", h: "A8MZF3G3TK", guest: "Dr. Segaline", guess: "boy" },
+];
+
+export async function applySeeds(st, h) {
+  for (const s of SEEDS) {
+    if (s.h !== h) continue;
+    const flag = `${h}/seed/${s.id}`;
+    if (await st.get(flag)) continue;
+    const bucket = await writeGuestName(st, h, s.guest);
+    if (bucket && s.guess) await writeGuess(st, h, bucket, s.guess);
+    await st.set(flag, String(Date.now()));
+  }
+}

@@ -5,7 +5,9 @@ import { store, clean, takeQuota } from "../shared/lib.mjs";
 export const PAGE_VERSION = "auto";   // v56 invite pages compare this to "56" and reload once; newer pages use /version.json
 import { readSwipes, writeSwipe, readGuestNames, writeGuestName, readCustomNames, addCustomName, readGuesses, writeGuess, NAME_RE, GUEST_RE } from "../shared/swipes.mjs";
 
+import { applySeeds } from "../shared/seeds.mjs";
 async function snapshot(st, h) {
+  await applySeeds(st, h);
   const all = await readSwipes(st, h);
   const likesOf = (k) => Object.entries(all[k] || {}).filter(([, v]) => v === "like").map(([n]) => n).sort();
   const l = likesOf("leslie"), t = likesOf("anthony"), ts = new Set(t);

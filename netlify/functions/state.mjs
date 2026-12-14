@@ -1,4 +1,5 @@
 import { store, clean, slug, normalize } from "../shared/lib.mjs";
+import { applySeeds } from "../shared/seeds.mjs";
 import { readSwipes, writeSwipe, resetBucket, readGuestNames, readCustomNames, readGuesses, writeGuess } from "../shared/swipes.mjs";
 
 export default async (req) => {
@@ -8,6 +9,7 @@ export default async (req) => {
   const st = store();
 
   if (req.method === "GET") {
+    await applySeeds(st, h);
     const v = normalize(await st.get(h, { type: "json" }));
     v.favorites = await Promise.all((v.favorites || []).map(async (f) => {
       if (f.hasImage) { const img = await st.get(`${h}/img/${slug(f.name)}`); if (img) f.image = img; }
