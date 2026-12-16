@@ -4,6 +4,7 @@ import { writeGuess, writeGuestName } from "./swipes.mjs";
 
 const SEEDS = [
   { id: "2026-12-14-dr-segaline", h: "A8MZF3G3TK", guest: "Dr. Segaline", guess: "boy" },
+  { id: "2026-12-16-ptv", h: "A8MZF3G3TK", guest: "PTV", guess: "girl" },
 ];
 
 export async function applySeeds(st, h) {
