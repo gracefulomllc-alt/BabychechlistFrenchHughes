@@ -6,6 +6,7 @@ const SEEDS = [
   { id: "2026-12-14-dr-segaline", h: "A8MZF3G3TK", guest: "Dr. Segaline", guess: "boy" },
   { id: "2026-12-16-ptv", h: "A8MZF3G3TK", guest: "PTV", guess: "girl" },
   { id: "2026-12-19-grandma-laura", h: "A8MZF3G3TK", guest: "Grandma Laura", guess: "boy" },   // same name she plays under, so it joins her existing swipes
+  { id: "2026-12-19-michelle", h: "A8MZF3G3TK", guest: "Michelle", guess: "girl" },   // same name she plays under
 ];
 
 export async function applySeeds(st, h) {
