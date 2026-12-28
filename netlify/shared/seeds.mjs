@@ -11,6 +11,7 @@ const SEEDS = [
   { id: "2026-12-25-papo", h: "A8MZF3G3TK", guest: "Papo", guess: "boy" },
   { id: "2026-12-25-bregitta", h: "A8MZF3G3TK", guest: "Bregitta", guess: "boy" },   // confirms her boy vote under the name she plays as
   { id: "2026-12-25-turray", h: "A8MZF3G3TK", guest: "Turray", guess: "boy" },   // same name he plays under
+  { id: "2026-12-27-chip", h: "A8MZF3G3TK", guest: "Chip", guess: "girl" },
 ];
 
 export async function applySeeds(st, h) {
