@@ -6,7 +6,8 @@
   const cv=document.createElement("canvas"); cv.id="party"; cv.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50"; document.body.appendChild(cv);
   const ctx=cv.getContext("2d"); let DPR=1; const fit=()=>{ DPR=Math.min(2,window.devicePixelRatio||1); cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }; fit(); addEventListener("resize",fit);
   const rnd=(a,b)=>a+Math.random()*(b-a); const pick=a=>a[Math.floor(Math.random()*a.length)];
-  const F={n:0};   // per-frame scratch, so shared pieces (hoop, clothesline, light sweep) draw once a frame
+  const F={n:0};
+  function easeOutBack(x){ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); }   // per-frame scratch, so shared pieces (hoop, clothesline, light sweep) draw once a frame
   function drawHoop(hx,hy){ ctx.save(); ctx.globalAlpha=1;
     ctx.fillStyle="#F5F7F4"; ctx.strokeStyle="#1E4D2B"; ctx.lineWidth=3; ctx.fillRect(hx-4,hy-48,64,48); ctx.strokeRect(hx-4,hy-48,64,48);
     ctx.strokeStyle="#C8C372"; ctx.lineWidth=5; ctx.beginPath(); ctx.ellipse(hx+18,hy,20,6,0,0,6.3); ctx.stroke();
@@ -59,12 +60,86 @@
     puff:(col)=>sprite("pf"+col,64,64,(g)=>{ const rg=g.createRadialGradient(32,32,0,32,32,32); rg.addColorStop(0,col); rg.addColorStop(0.6,col+"99"); rg.addColorStop(1,col+"00"); g.fillStyle=rg; g.fillRect(0,0,64,64); }),
     sweep:()=>sprite("sw",320,40,(g)=>{ const lg=g.createLinearGradient(0,0,320,0); lg.addColorStop(0,"rgba(255,240,190,0)"); lg.addColorStop(0.5,"rgba(255,240,190,1)"); lg.addColorStop(1,"rgba(255,240,190,0)"); g.fillStyle=lg; g.fillRect(0,0,320,40); }),
   };
+  let _ph=null; function photo(){ if(_ph) return _ph; _ph=new Image(); _ph.src="/badge.png"; _ph.onerror=()=>{ _ph.src="/ram.svg"; }; return _ph; }
+  photo();   // start loading right away so her photo is ready for the first celebration
+  const faceReady=()=>{ const im=photo(); return im.complete&&im.naturalWidth>0; };
+  S.face=()=>sprite("face",128,128,(g)=>{ g.drawImage(photo(),0,0,128,128); });
+  S.crown=()=>sprite("crown",90,60,(g)=>{ const gr=g.createLinearGradient(0,0,0,60); gr.addColorStop(0,"#F7E08A"); gr.addColorStop(1,"#B8973A"); g.fillStyle=gr; g.strokeStyle="#8A6A1E"; g.lineWidth=2;
+    g.beginPath(); g.moveTo(6,54); g.lineTo(2,14); g.lineTo(24,34); g.lineTo(45,4); g.lineTo(66,34); g.lineTo(88,14); g.lineTo(84,54); g.closePath(); g.fill(); g.stroke();
+    [[2,14],[45,4],[88,14]].forEach(([x,y])=>{ g.fillStyle="#F7F2E0"; g.beginPath(); g.arc(x,y,5,0,6.3); g.fill(); g.stroke(); });
+    [["#E59BBE",24],["#7FB0DA",45],["#5AA36F",66]].forEach(([c,x])=>{ g.fillStyle=c; g.beginPath(); g.arc(x,46,5,0,6.3); g.fill(); }); });
+  S.polaroid=(cap)=>sprite("pol"+cap,120,140,(g)=>{ g.fillStyle="#FFFFFF"; g.shadowColor="rgba(0,0,0,.25)"; g.shadowBlur=6; g.shadowOffsetY=2; g.fillRect(4,4,112,132); g.shadowColor="transparent";
+    g.save(); g.beginPath(); g.rect(12,12,96,96); g.clip(); g.drawImage(photo(),-6,-6,132,132); g.restore();
+    g.fillStyle="#1E4D2B"; g.font="italic 700 15px Georgia,serif"; g.textAlign="center"; g.fillText(cap,60,128); });
+  S.cape=()=>sprite("cape",120,80,(g)=>{ g.fillStyle="#C0392B"; g.beginPath(); g.moveTo(110,10); g.quadraticCurveTo(60,0,4,30); g.quadraticCurveTo(30,44,8,70); g.quadraticCurveTo(70,64,110,50); g.closePath(); g.fill(); g.fillStyle="#E0B34A"; g.font="900 22px Georgia,serif"; g.fillText("M",60,44); });
   function qmark(){ const w=120,h=170, c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d"); g.fillStyle="#000"; g.font="900 160px Georgia,serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText("?",w/2,h/2+6);
     const d=g.getImageData(0,0,w,h).data, out=[], sc=Math.min(innerWidth*0.62/120,innerHeight*0.42/170), ox=innerWidth/2-w*sc/2, oy=innerHeight*0.4-h*sc/2;
     for(let y=0;y<h;y+=6) for(let x=0;x<w;x+=6) if(d[(y*w+x)*4+3]>128) out.push([ox+x*sc,oy+y*sc]); return out; }
 
   let parts=[], t0=0, mode="", raf=0, dur=4000;
   const modes={
+    /* ---------- Leslie: her photo bounces in big, pulses, then floats away ---------- */
+    photoPop(){ parts.push({t:0}); for(let i=0;i<40;i++) parts.push({sp:1,x:innerWidth/2,y:innerHeight*0.42,vx:rnd(-6,6),vy:rnd(-8,-2),c:pick(GOLDS.concat(["#E59BBE","#7FB0DA"])),l:1,at:rnd(250,600)});
+      return (p,dt)=>{ if(!faceReady()) return; const k=dt/dur;
+        if(p.sp){ if(dt<p.at) return; p.vy+=0.18; p.x+=p.vx; p.y+=p.vy; p.l-=0.012; if(p.l<=0) return; ctx.globalAlpha=p.l; ctx.drawImage(S.star(p.c),p.x-6,p.y-6,12,12); return; }
+        const cx=innerWidth/2, cy=innerHeight*0.42; let sc=k<0.25?easeOutBack(k/0.25):1+Math.sin((k-0.25)*14)*0.06; let y=cy,a=1; if(k>0.8){ const q=(k-0.8)/0.2; y=cy-q*240; a=1-q; }
+        const sz=Math.min(innerWidth,innerHeight)*0.5*sc; ctx.globalAlpha=Math.max(0,a); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.translate(cx,y); ctx.rotate(Math.sin(k*10)*0.06); ctx.drawImage(S.face(),-sz/2,-sz/2,sz,sz); ctx.setTransform(DPR,0,0,DPR,0,0); }; },
+
+    /* ---------- Leslie: a handful of her photos bounce around the screen like a screensaver ---------- */
+    photoBounce(){ for(let i=0;i<6;i++) parts.push({x:rnd(70,innerWidth-70),y:rnd(90,innerHeight-90),vx:(Math.random()<.5?-1:1)*rnd(2.5,5),vy:(Math.random()<.5?-1:1)*rnd(2.5,5),s:rnd(70,120),r:rnd(0,6.3),vr:rnd(-.05,.05)});
+      return (p,dt)=>{ if(!faceReady()) return; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; const h=p.s/2; if(p.x<h||p.x>innerWidth-h) p.vx*=-1; if(p.y<h||p.y>innerHeight-h) p.vy*=-1;
+        ctx.globalAlpha=Math.max(0,Math.min(1,(dur-dt)/700)); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.drawImage(S.face(),-h,-h,p.s,p.s); ctx.setTransform(DPR,0,0,DPR,0,0); }; },
+
+    /* ---------- Leslie: Queen Mama. Her photo pops in, a gold crown drops on, gold glitter rains ---------- */
+    mamaCrown(){ parts.push({kind:"face"}); for(let i=0;i<90;i++) parts.push({kind:"gl",x:rnd(0,innerWidth),y:rnd(-innerHeight*0.6,-10),vy:rnd(1.6,3.2),r:rnd(0,6),sz:rnd(4,8),c:pick(GOLDS),at:900});
+      return (p,dt)=>{ if(!faceReady()) return; const k=dt/dur, fade=Math.max(0,Math.min(1,(dur-dt)/600));
+        if(p.kind==="gl"){ if(dt<p.at) return; p.y+=p.vy; p.r+=0.09; ctx.globalAlpha=fade*(0.55+0.45*Math.abs(Math.sin(p.r*2))); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c; ctx.fillRect(-p.sz/2,-p.sz/4,p.sz,p.sz/2); ctx.setTransform(DPR,0,0,DPR,0,0); return; }
+        const cx=innerWidth/2, cy=innerHeight*0.42, sz=Math.min(innerWidth,innerHeight)*0.48*(k<0.18?easeOutBack(k/0.18):1);
+        ctx.globalAlpha=fade; ctx.drawImage(S.face(),cx-sz/2,cy-sz/2,sz,sz);
+        const ck=Math.min(1,Math.max(0,(k-0.18)/0.14)), cw=sz*0.62, ch=cw*0.66, crownY=cy-sz/2-ch*0.55-(1-easeOutBack(ck))*innerHeight*0.4;
+        if(ck>0){ ctx.drawImage(S.crown(),cx-cw/2,crownY,cw,ch); }
+        if(k>0.34){ ctx.globalAlpha=fade*Math.min(1,(k-0.34)/0.1); ctx.fillStyle="#1E4D2B"; ctx.strokeStyle="#FFFFFF"; ctx.lineWidth=5; ctx.font="800 30px Georgia,serif"; ctx.textAlign="center";
+          ctx.strokeText("Queen Mama 👑",cx,cy+sz/2+40); ctx.fillText("Queen Mama 👑",cx,cy+sz/2+40); } }; },
+
+    /* ---------- Leslie: polaroids of her tumble in and land in a scattered pile ---------- */
+    polaroidDrop(){ const caps=["Mama ♥","Mom-to-be","Feb 2027","Leslie ♥","Baby on board"]; caps.forEach((c,i)=>parts.push({c,at:i*380,x:innerWidth*(0.22+0.56*((i*37)%5)/4),y:innerHeight*(0.3+0.1*(i%3)),r0:rnd(-2.4,2.4),r1:rnd(-0.28,0.28)}));
+      return (p,dt)=>{ if(!faceReady()) return; const t=(dt-p.at)/650; if(t<0) return; const e=Math.min(1,t), ee=1-Math.pow(1-e,3), fade=Math.max(0,Math.min(1,(dur-dt)/600));
+        const y=-160+(p.y+160)*ee, r=p.r0+(p.r1-p.r0)*ee, sc=1.25-0.25*ee, w=Math.min(150,innerWidth*0.36)*sc, h=w*140/120;
+        ctx.globalAlpha=fade; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.translate(p.x,y); ctx.rotate(r); ctx.drawImage(S.polaroid(p.c),-w/2,-h/2,w,h); ctx.setTransform(DPR,0,0,DPR,0,0); }; },
+
+    /* ---------- Leslie: her face is a balloon, floating up with the hot air balloons ---------- */
+    faceBalloon(){ parts.push({kind:"face",x:innerWidth/2,y:innerHeight+120}); for(let i=0;i<4;i++) parts.push({kind:"hab",x:(i<2?0.15+i*0.12:0.73+(i-2)*0.12)*innerWidth,y:innerHeight+rnd(60,300),v:rnd(1.8,2.6),s:rnd(.6,.85),sw:rnd(0,6),c:i%3});
+      return (p,dt)=>{ if(!faceReady()) return; const fade=Math.min(1,(dur-dt)/600,dt/250);
+        if(p.kind==="hab"){ p.y-=p.v; p.sw+=0.025; const w=64*p.s,h=100*p.s; ctx.globalAlpha=fade; ctx.drawImage(S.hab(p.c),p.x+Math.sin(p.sw)*10-w/2,p.y,w,h); return; }
+        p.y-=3.3; const sw=Math.sin(dt/400)*14, x=p.x+sw, sz=Math.min(130,innerWidth*0.34);
+        ctx.globalAlpha=fade; ctx.strokeStyle="rgba(30,77,43,.6)"; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(x,p.y+sz/2); ctx.quadraticCurveTo(x+12,p.y+sz/2+50,x-6,p.y+sz/2+110); ctx.stroke();
+        ctx.fillStyle="#1E4D2B"; ctx.beginPath(); ctx.moveTo(x-7,p.y+sz/2+8); ctx.lineTo(x+7,p.y+sz/2+8); ctx.lineTo(x,p.y+sz/2-2); ctx.fill();
+        ctx.drawImage(S.face(),x-sz/2,p.y-sz/2,sz,sz);
+        if(p.y<innerHeight*0.62){ ctx.fillStyle="#1E4D2B"; ctx.strokeStyle="#FFFFFF"; ctx.lineWidth=5; ctx.font="800 24px Georgia,serif"; ctx.textAlign="center"; ctx.strokeText("Up, up & away! 🎈",innerWidth/2,innerHeight*0.12); ctx.fillText("Up, up & away! 🎈",innerWidth/2,innerHeight*0.12); } }; },
+
+    /* ---------- Leslie: Super Mama flies across with a cape and speed lines ---------- */
+    superMama(){ parts.push({kind:"hero"}); for(let i=0;i<14;i++) parts.push({kind:"line",y:rnd(-40,40),len:rnd(40,120),off:rnd(0,200)});
+      return (p,dt)=>{ if(!faceReady()) return; const k=dt/dur, x=-160+k*(innerWidth+320), y=innerHeight*0.45+Math.sin(k*8)*30, sz=Math.min(120,innerWidth*0.32);
+        if(p.kind==="line"){ ctx.globalAlpha=0.5; ctx.strokeStyle="#E0B34A"; ctx.lineWidth=3; ctx.lineCap="round"; const lx=x-sz*0.9-p.off; ctx.beginPath(); ctx.moveTo(lx,y+p.y); ctx.lineTo(lx-p.len,y+p.y); ctx.stroke(); return; }
+        ctx.globalAlpha=1; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.translate(x,y); ctx.rotate(Math.sin(k*8)*0.12);
+        const flap=Math.sin(dt/90)*0.08; ctx.save(); ctx.rotate(flap); ctx.drawImage(S.cape(),-sz*1.55,-sz*0.25,sz*1.4,sz*0.95); ctx.restore();
+        ctx.drawImage(S.face(),-sz/2,-sz/2,sz,sz); ctx.setTransform(DPR,0,0,DPR,0,0);
+        if(k>0.15&&k<0.9){ ctx.globalAlpha=Math.min(1,(k-0.15)/0.1,(0.9-k)/0.1); ctx.fillStyle="#C0392B"; ctx.strokeStyle="#FFFFFF"; ctx.lineWidth=5; ctx.font="900 30px Georgia,serif"; ctx.textAlign="center"; ctx.strokeText("SUPER MAMA!",innerWidth/2,innerHeight*0.2); ctx.fillText("SUPER MAMA!",innerWidth/2,innerHeight*0.2); } }; },
+
+    /* ---------- Leslie: blue and pink hearts orbit her photo, then burst outward ---------- */
+    heartOrbit(){ parts.push({kind:"face"}); for(let i=0;i<18;i++) parts.push({kind:"heart",a:i/18*6.283,c:i%2?"#E59BBE":"#7FB0DA",rr:rnd(0.95,1.1)});
+      return (p,dt)=>{ if(!faceReady()) return; const k=dt/dur, cx=innerWidth/2, cy=innerHeight*0.42, R=Math.min(innerWidth,innerHeight)*0.26, fade=Math.max(0,Math.min(1,(dur-dt)/500));
+        if(p.kind==="face"){ const sz=R*1.45*(k<0.2?easeOutBack(k/0.2):1+Math.sin(dt/200)*0.03); ctx.globalAlpha=fade; ctx.drawImage(S.face(),cx-sz/2,cy-sz/2,sz,sz); return; }
+        const ang=p.a+dt/700, rad=k<0.72?R*p.rr*Math.min(1,k/0.2):R*p.rr+(k-0.72)*innerWidth*2.2;
+        ctx.globalAlpha=fade; ctx.fillStyle=p.c; ctx.font="26px serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(p.c==="#E59BBE"?"💗":"💙",cx+Math.cos(ang)*rad,cy+Math.sin(ang)*rad); ctx.textBaseline="alphabetic"; }; },
+
+    /* ---------- Leslie: she rides the lead elephant in the parade ---------- */
+    elephantRide(){ const y=innerHeight*0.84; for(let i=0;i<3;i++) parts.push({i,x:-140-i*130,s:i===0?1.6:1.15-i*0.07});
+      return (p,dt)=>{ if(!faceReady()) return; const k=dt/dur, x=p.x+k*(innerWidth+520), bob=Math.abs(Math.sin(dt/150+p.i))*4, w=86*p.s, h=70*p.s;
+        ctx.globalAlpha=1; ctx.drawImage(S.elephant(),x-w/2,y-h-bob,w,h);
+        if(p.i===0){ const fs=w*0.5; ctx.drawImage(S.face(),x-w*0.12-fs/2,y-h-bob-fs*0.72,fs,fs);
+          if(k>0.1&&k<0.9){ ctx.globalAlpha=Math.min(1,(k-0.1)/0.1,(0.9-k)/0.1); ctx.fillStyle="#1E4D2B"; ctx.strokeStyle="#FFFFFF"; ctx.lineWidth=5; ctx.font="800 26px Georgia,serif"; ctx.textAlign="center"; ctx.strokeText("Mama's on her way! 🐘",innerWidth/2,innerHeight*0.3); ctx.fillText("Mama's on her way! 🐘",innerWidth/2,innerHeight*0.3); } } }; },
+
     /* ---------- 1. Elephant parade: little elephants march across, trumpeting sparkles ---------- */
     elephantParade(){ const n=4, y=innerHeight*0.86;
       for(let i=0;i<n;i++) parts.push({kind:"ele",i,x:-120-i*120,s:i===0?1.45:1.15-i*0.07});
