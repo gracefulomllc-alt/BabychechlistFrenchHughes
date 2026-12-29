@@ -561,7 +561,7 @@
     <button type="button"><span class="em">🙈</span><h2>Hidden items</h2><span class="n"></span><span class="car">▶</span></button>
     <ul id="hiddenList"></ul>
   </section>
-  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v67 — Leslie edition</span></p>
+  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v68 — Leslie edition</span></p>
 </div>
 
 <div id="pane-nursery" class="pane">
@@ -1599,7 +1599,7 @@ function updateSwGuestWho(){
 function guestRegistry(){ const fromSwipes=Object.keys(S.meta.swipes||{}).filter(k=>k.startsWith("guest:")).map(profileLabel);
   const seen=new Map(); [...Object.values(S.meta.guestNames||{}),...fromSwipes].forEach(n=>{ const k=String(n).trim().toLowerCase(); if(k&&!seen.has(k)) seen.set(k,n); });
   return [...seen.values()].sort((a,b)=>a.localeCompare(b)); }
-function openGuestForm(prefill){ document.getElementById("swGuestForm").style.display=""; document.getElementById("swGuestWho").style.display="none";
+function openGuestForm(prefill){ document.getElementById("swGuestForm").style.display="block"; document.getElementById("swGuestWho").style.display="none";
   document.getElementById("swControls").style.display="none"; document.getElementById("swPick").style.display="none";
   const names=guestRegistry(); const sel=document.getElementById("swGuestPick"), inp=document.getElementById("swGuestNameIn");
   sel.innerHTML='<option value="">Pick your name…</option>'+names.map(n=>`<option value="${n.replace(/"/g,"&quot;")}">${n}</option>`).join("")+'<option value="__new__">➕ Someone new</option>';
@@ -1911,7 +1911,10 @@ function swRenderCard(){
   prog.textContent=`${swIdx+1} of ${swDeck.length}`;
 }
 function commitSwipe(verdict,startDx){
-  if(swIdx>=swDeck.length||swBusy) return; swBusy=true;
+  if(swIdx>=swDeck.length||swBusy) return;
+  if(swProfile()==="guest"&&!swGuestName().trim()){   // never save swipes under a blank "Guest"
+    const c=document.getElementById("swCard"); c.style.transition="transform .2s"; c.style.transform=""; openGuestForm(); toast("Type the guest's name first. That swipe wasn't saved."); return; }
+  swBusy=true;
   const cardBox=document.getElementById("swCard"), item=swDeck[swIdx], dir=verdict==="like"?1:-1;
   buzz(verdict==="like"?22:14);
   if(verdict==="like"){ swStreak++; swPlayLike(); burstHearts(); } else { swStreak=0; swPlayPass(); }
