@@ -561,7 +561,7 @@
     <button type="button"><span class="em">🙈</span><h2>Hidden items</h2><span class="n"></span><span class="car">▶</span></button>
     <ul id="hiddenList"></ul>
   </section>
-  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v64 — Leslie edition</span></p>
+  <p class="foot">Quantities assume one baby and laundry every 2–3 days. <button id="reset">Reset all ticks</button><br><span style="opacity:.7">Baby Prep v65 — Leslie edition</span></p>
 </div>
 
 <div id="pane-nursery" class="pane">
@@ -963,7 +963,10 @@ document.getElementById("joinBtn").onclick=async()=>{
 document.getElementById("exportBtn").onclick=()=>{ const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`baby-prep-backup-${H}-${new Date().toISOString().slice(0,10)}.json`; a.click(); toast("Backup downloaded — covers ticks, notes, gifts, names, and logs (not photos)"); };
 
 const isTicked=id=>!!(S.ticks[id]&&S.ticks[id].v);
-function cache(){ try{ localStorage.setItem("bp2-"+H,JSON.stringify({...S,favorites:S.favorites.map(({image,...r})=>r)})); }catch{} }
+function cacheNow(){ clearTimeout(_cacheT); _cacheT=null; try{ localStorage.setItem("bp2-"+H,JSON.stringify({...S,favorites:S.favorites.map(({image,...r})=>r)})); }catch{} }
+let _cacheT=null;
+function cache(){ if(!_cacheT) _cacheT=setTimeout(cacheNow,1500); }   // the offline copy is big; write it once things settle
+addEventListener("pagehide",()=>{ if(_cacheT) cacheNow(); }); document.addEventListener("visibilitychange",()=>{ if(document.hidden&&_cacheT) cacheNow(); });
 async function load(){
   try{ const r=await fetch(`/api/state?h=${H}`); if(!r.ok) throw 0; S=await r.json(); setSync("Synced"); cache(); }
   catch{ try{ S=JSON.parse(localStorage.getItem("bp2-"+H))||S; }catch{} setSync("Offline — saving on this device only"); }
@@ -1001,7 +1004,7 @@ async function flush(){
   const body={patch:pending}; pending={};
   try{ const r=await fetch(`/api/state?h=${H}`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}); const d=await r.json(); if(!r.ok) throw 0; S.updated=d.updated; setSync("Synced"); savePending();
     if(d.guesses){ S.meta.guesses=d.guesses; applyGuessPending(pending); }
-    if(d.swipes){ S.meta.swipes=d.swipes; applySwipePending(pending); cache(); if(typeof namesResultsRender==="function") namesResultsRender(); } }
+    if(d.swipes){ S.meta.swipes=d.swipes; applySwipePending(pending); cache(); if(typeof namesResultsSoon==="function") namesResultsSoon(); } }
   catch{ setSync("Offline — will sync once you're back online"); const newer=pending; pending=body.patch; patchMergeInto(newer); savePending(); flushTimer=setTimeout(flush,5000); }
   finally{ flushing=false; }
 }
@@ -1028,6 +1031,7 @@ function goTab(name){
   document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("active",p.id==="pane-"+name));
   document.getElementById("tabsel").value=name; window.scrollTo({top:0});
   if(name==="week") showWeek(currentWeek());
+  if(name==="names"&&typeof namesResultsRender==="function") namesResultsRender();
 }
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>goTab(t.dataset.tab));
 document.getElementById("tabsel").onchange=e=>goTab(e.target.value);
@@ -1635,9 +1639,14 @@ let DAILY=[], DAILY_TODAY="", DAILY_NOTE="";
 try{ const c=JSON.parse(localStorage.getItem("bp-daily-"+H)||"null"); if(c){ DAILY=c.batches||[]; DAILY_TODAY=c.today||""; } }catch{}
 const denverDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Denver"});
 function esc(x){ return String(x==null?"":x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
-function allNames(){ const seen=new Set(), out=[];
-  for(const x of [...(window.NAMEBANK||[]),...DAILY.flatMap(b=>b.names||[]),...((S.meta&&S.meta.customNames)||[])]){ const k=x.n.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(x); } }
-  return out; }
+let _allMemo=null, _allKey="";
+function allNames(){ const cn=(S.meta&&S.meta.customNames)||[];
+  const key=(window.NAMEBANK||[]).length+"|"+DAILY.length+"|"+DAILY.reduce((t,b)=>t+((b.names||[]).length),0)+"|"+cn.length+"|"+(cn[cn.length-1]||{}).n;
+  if(_allMemo&&key===_allKey) return _allMemo;   // same names as last time: reuse the list (it was being rebuilt for every row)
+  const seen=new Set(), out=[];
+  for(const x of [...(window.NAMEBANK||[]),...DAILY.flatMap(b=>b.names||[]),...cn]){ const k=x.n.toLowerCase(); if(!seen.has(k)){ seen.add(k); out.push(x); } }
+  _allMemo=out; _allKey=key; _byLower=null; return out; }
+let _byLower=null;
 function todaysNames(){ return new Set((DAILY.filter(b=>b.date===denverDay()).flatMap(b=>b.names||[])).map(x=>x.n.toLowerCase())); }
 async function fetchDaily(){
   try{
@@ -1701,17 +1710,18 @@ function swRecord(name,verdict){
   swBucket(p)[name.toLowerCase()]=verdict; swLast={name,verdict,bucketKey:swBucketKey(p)};
   patch({swipeSet:{[swBucketKey(p)]:{[name.toLowerCase()]:verdict}}});
   if(verdict!=="like") return;
-  if(p==="guest"){ const who=swGuestName()||"Guest"; guestPicksRender(); toast(`💚 ${who} liked ${name} — added to guest picks`); namesResultsRender(); return; }
+  if(p==="guest"){ const who=swGuestName()||"Guest"; guestPicksRender(); toast(`💚 ${who} liked ${name} — added to guest picks`); namesResultsSoon(); return; }
   const other=swOther(p); const oth=S.meta.swipes&&S.meta.swipes[other];
   if(oth&&oth[name.toLowerCase()]==="like"){ swRegisterMatch(name,p,other); toast(`🎉 It's a match: ${name}! Added to your shortlist.`); swTone(523,0.1); setTimeout(()=>swTone(659,0.1),90); setTimeout(()=>swTone(784,0.2),180); if(window.party) window.party("hearts"); }
-  namesResultsRender();
+  namesResultsSoon();
 }
 function profileLabel(key){
   if(key==="leslie") return "Leslie"; if(key==="anthony") return "Terel";
   if(key.startsWith("guest:")){ const reg=S.meta.guestNames||{}; if(reg[key]) return reg[key]; const raw=key.slice(6); return raw?raw.charAt(0).toUpperCase()+raw.slice(1):"Guest"; }
   return key;
 }
-function nameDisplay(nameLower){ const full=allNames().find(x=>x.n.toLowerCase()===nameLower); return full?full.n:(nameLower.charAt(0).toUpperCase()+nameLower.slice(1)); }
+function nameDisplay(nameLower){ const all=allNames(); if(!_byLower){ _byLower=new Map(); all.forEach(x=>_byLower.set(x.n.toLowerCase(),x.n)); }
+  return _byLower.get(nameLower)||(nameLower.charAt(0).toUpperCase()+nameLower.slice(1)); }
 function onShortlist(nameLower){ return (S.meta.names||[]).some(x=>x.n.toLowerCase()===nameLower); }
 function addLikeToShortlist(display,nameLower,profileKey){
   const list=S.meta.names||[]; let entry=list.find(x=>x.n.toLowerCase()===nameLower);
@@ -1752,7 +1762,7 @@ function afterEdit(msg,bucket,nameLower,prev){
   toast(msg,()=>{ setVerdict(bucket,nameLower,prev||null,true); namesRender(); guestPicksRender(); namesResultsRender(); if(bucket===swBucketKey(swProfile())) swRefreshDeck(); });
 }
 function editRender(){
-  const view=document.getElementById("namesEditView"); if(!view||view.style.display==="none") return;
+  const view=document.getElementById("namesEditView"); if(!view) return;
   const sw=S.meta.swipes||{};
   const people=["leslie","anthony",...Object.keys(sw).filter(k=>k.startsWith("guest:")&&Object.keys(sw[k]||{}).length).sort()];
   if(!edPerson||!people.includes(edPerson)){ const mine=swBucketKey(swProfile()); edPerson=people.includes(mine)?mine:"leslie"; }
@@ -1851,7 +1861,12 @@ function famRender(){ const sw=S.meta.swipes||{}, gs=S.meta.guesses||{}, reg=S.m
     r.onclick=()=>{ const w=r.querySelector(".whol"); w.style.display=w.style.display==="none"?"":"none"; };
     box.appendChild(r); });
 }
-function namesResultsRender(){ famRender(); guessRender(); ensureMatchesOnShortlist(); syncCheckRender(); editRender(); boardRender(); suggestionsRender(); }
+let _resTimer=null;
+function namesResultsRender(){ clearTimeout(_resTimer); _resTimer=null; ensureMatchesOnShortlist(); guessRender();
+  const onNames=document.getElementById("pane-names").classList.contains("active"), sec=typeof nmSec==="string"?nmSec:"votes";
+  if(!onNames) return;                       // drawn when you open Baby Names
+  if(sec==="votes") famRender(); else if(sec==="board") boardRender(); else if(sec==="edit") editRender(); else if(sec==="sug") suggestionsRender(); else if(sec==="swipe") syncCheckRender(); }
+function namesResultsSoon(){ clearTimeout(_resTimer); _resTimer=setTimeout(namesResultsRender,900); }   // after a pause in swiping
 /* ---- fun & celebratory swipe feedback: sound, haptics, bursts, streaks ---- */
 let swStreak=0, swAudioCtx=null, swBusy=false;
 function swTone(freq,dur,type){ try{
@@ -1902,10 +1917,11 @@ function commitSwipe(verdict,startDx){
   if(verdict==="like"){ swStreak++; swPlayLike(); burstHearts(); } else { swStreak=0; swPlayPass(); }
   swStamp(cardBox,verdict,1);
   cardBox.classList.remove("dragging");
-  cardBox.style.transition="transform .32s cubic-bezier(.2,.8,.4,1), opacity .32s ease";
+  cardBox.style.transition="transform .24s cubic-bezier(.2,.8,.4,1), opacity .24s ease";
   cardBox.style.transform=`translateX(${(startDx||0)+dir*700}px) rotate(${dir*28}deg)`;
   cardBox.style.opacity="0";
-  setTimeout(()=>{ swRecord(item.n,verdict); swIdx++; swRenderCard(); },300);
+  swRecord(item.n,verdict);                          // save right away; the card just finishes flying off
+  setTimeout(()=>{ swIdx++; swRenderCard(); },220);
 }
 function swAct(verdict){ commitSwipe(verdict,0); }
 document.getElementById("swPass").onclick=()=>swAct("pass");
